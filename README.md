@@ -3,6 +3,79 @@
 <h3 align="center">Showcase your skills on your GitHub or resumé with ease!</h3>
 <hr>
 
+> **Added in this fork:** a GitHub Action-based setup that generates the icon grid without a server.
+
+# Github Action-based setup (no server needed)
+
+This fork adds `scripts/snippet.py`, which replaces the hosted `/api/icons?i=...` endpoint with a
+GitHub Action. You list icon names on one line of your README; the Action builds the icon grid
+and keeps it up to date. Nothing is hosted.
+
+**Setup (about 3 minutes)**
+
+1. In the README where you want the icons (for example your profile repo), add: 
+
+   ```html
+   <!-- skill-icons i=git,py,aws,docker perline=9 -->
+   <!-- /skill-icons -->
+   ```
+
+   Replace `git,py,aws,docker` with the icons you want, 
+   and specify the number of icons per row after `perline=`.
+
+   Names and short names (`py`, `js`, `k8s`, ...) work as in
+   the original. Find all names in [Icons List](#icons-list) or in `assets/`.
+
+2. Create `.github/workflows/skill-icons.yml` in that repo:
+
+   ```yaml
+   name: Update skill icons
+   on:
+     push:
+       branches: [main]
+       paths: [README.md]
+     workflow_dispatch:
+   permissions:
+     contents: write
+   jobs:
+     update:
+       runs-on: ubuntu-latest
+       steps:
+         - uses: actions/checkout@v4
+         - uses: actions/checkout@v4
+           with:
+             repository: jenydu/skill-icons   # or your own fork
+             path: .skill-icons
+         - run: python3 .skill-icons/scripts/snippet.py --readme README.md
+         - name: Commit if changed
+           run: |
+             if [ -n "$(git status --porcelain README.md assets)" ]; then
+               git config user.name "github-actions[bot]"
+               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+               git add README.md assets
+               git commit -m "chore: update skill icons"
+               git push
+             fi
+   ```
+
+3. Push. The Action fills the block between the markers and commits `assets/skills-dark.svg` and
+   `assets/skills-light.svg`. From then on, edit only the `i=` list and push.
+
+If the push step fails, enable *Settings > Actions > General > Workflow permissions > Read and write*.
+
+**Marker options** (all optional except `i`): `perline=N`, `size=48` (px per icon),
+`align=left|center|right`, `name=skills` (output file basename), `titles=1` (hover titles),
+`mode=picture|auto` (one tag per icon instead of a combined grid; set `repo=<owner>/skill-icons` if using a fork).
+
+**How the theme switches:** the README block is a `<picture>` with a `prefers-color-scheme: light`
+source, which GitHub resolves from the viewer's GitHub theme.
+
+**Run locally:** `python3 scripts/snippet.py --readme path/to/README.md` (Python 3 standard library only).
+
+---
+
+> **Original README** (from [LelouchFR/skill-icons](https://github.com/LelouchFR/skill-icons)) starts here.
+
 # Docs
 
 - [Docs](#docs)
