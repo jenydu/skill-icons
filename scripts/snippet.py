@@ -1,22 +1,19 @@
 #!/usr/bin/env python3
-"""Render skill icons as README markup straight from this repo's assets.
-
-No hosting and no committed grid. Each icon becomes a <picture> that uses
-<name>-dark.svg / <name>-light.svg, which GitHub switches by its own theme.
+"""Render skill icons as README markup from this repo's assets, 
+designed for use with GitHub Actions to avoid relying on external services.
 
 CLI:
-  python3 scripts/snippet.py -i git,py,aws --perline 9        # print markup
-  python3 scripts/snippet.py --readme README.md               # update in place
+  python3 scripts/snippet.py -i git,py,aws --perline 9   # print markup
+  python3 scripts/snippet.py --readme README.md          # update markers in place
 
-In a README, write a marker pair (params mirror the original API):
+README marker pair (parameters mirror the original API):
 
   <!-- skill-icons i=git,py,aws perline=9 size=48 -->
   <!-- /skill-icons -->
 
-and --readme replaces everything between them. Optional: align=left|center|right
-(default center), name=skills (output basename), titles=1 (hover titles).
-Default mode=grid writes assets/<name>-dark.svg and -light.svg next to the README
-and emits one fixed-size <picture>. Other modes: picture|auto (one tag per icon).
+Optional: align=left|center|right, name=skills (output basename), titles=1,
+mode=grid|picture|auto. Grid mode writes assets/<name>-dark.svg and -light.svg
+and emits one <picture>; GitHub picks the variant from the viewer's theme.
 """
 import argparse, re, sys
 from pathlib import Path
@@ -27,6 +24,7 @@ MARKER = re.compile(r"(<!--\s*skill-icons\s+(?P<args>[^>]*?)\s*-->)(?P<body>.*?)
 
 
 def short_names():
+    """Parse the shortNames alias map (e.g. py -> python) from api/index.go."""
     src = (ROOT / "api" / "index.go").read_text()
     block = re.search(r"var shortNames = map\[string\]string\{(.*?)\n\}", src, re.S).group(1)
     return dict(re.findall(r'"([^"]+)":\s*"([^"]+)"', block))
@@ -37,7 +35,11 @@ def has(n, suffix):
 
 
 def grid_svg(names, theme, perline, size, titles=False):
-    """Combined grid (port of api/index.go generateSvg), sized `size` px per icon."""
+    """Combine icons into one SVG grid (port of generateSvg in api/index.go).
+
+    Icons sit on a 300px pitch inside a 256px viewBox cell; `size` scales the
+    output to that many pixels per icon. Falls back to the theme-less file.
+    """
     perline = max(1, min(perline or len(names), len(names)))
     scale = size / 256
     length = min(perline * 300, len(names) * 300) - 44
@@ -55,6 +57,7 @@ def grid_svg(names, theme, perline, size, titles=False):
 
 
 def render_grid(names, perline, size, align, outdir, name, alt="skill icons", titles=False):
+    """Write dark/light grid SVGs to `outdir` and return the <picture> markup referencing them."""
     outdir.mkdir(parents=True, exist_ok=True)
     for theme in ("dark", "light"):
         (outdir / f"{name}-{theme}.svg").write_text(grid_svg(names, theme, perline, size, titles))
@@ -66,6 +69,12 @@ def render_grid(names, perline, size, align, outdir, name, alt="skill icons", ti
 
 def render(icons, perline=0, size=48, repo="jenydu/skill-icons", ref="main",
            mode="grid", theme=None, align="center", raw=False, outdir=None, name="skills", titles=False):
+    """Return README markup for a comma-separated icon list.
+
+    Short names are resolved and unknown icons exit with an error. `grid` builds
+    combined SVGs; `picture`/`auto` emit one tag per icon served from jsDelivr
+    (or raw.githubusercontent.com if `raw`), with `theme` pinning dark/light.
+    """
     base = (f"https://raw.githubusercontent.com/{repo}/{ref}/assets" if raw
             else f"https://cdn.jsdelivr.net/gh/{repo}@{ref}/assets")
     shorts = short_names()
@@ -95,6 +104,7 @@ def render(icons, perline=0, size=48, repo="jenydu/skill-icons", ref="main",
 
 
 def parse_args(s):
+    """Turn a marker's `key=value` string into keyword arguments for render()."""
     kv = dict(re.findall(r"(\w+)=(\S+)", s))
     if "i" not in kv:
         sys.exit("skill-icons marker needs i=...")
@@ -104,6 +114,7 @@ def parse_args(s):
 
 
 def update_readme(path):
+    """Regenerate every skill-icons marker block in the README at `path`, in place."""
     p = Path(path)
     text = p.read_text()
     new, n = MARKER.subn(

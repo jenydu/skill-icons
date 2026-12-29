@@ -3,24 +3,22 @@
 <h3 align="center">Showcase your skills on your GitHub or resumé with ease!</h3>
 <hr>
 
-> **Added in this fork:** a GitHub Action-based setup that generates the icon grid without a server.
-
 # Github Action-based setup (no server needed)
 
 This fork adds `scripts/snippet.py`, which replaces the hosted `/api/icons?i=...` endpoint with a
 GitHub Action. You list icon names on one line of your README; the Action builds the icon grid
 and keeps it up to date. Nothing is hosted.
 
-**Setup (about 3 minutes)**
+**Setup**
 
-1. In the README where you want the icons (for example your profile repo), add: 
+1. In the README where you want the icons (for example your profile repo), add:
 
    ```html
    <!-- skill-icons i=git,py,aws,docker perline=9 -->
    <!-- /skill-icons -->
    ```
 
-   Replace `git,py,aws,docker` with the icons you want, 
+   Replace `git,py,aws,docker` with the icons you want,
    and specify the number of icons per row after `perline=`.
 
    Names and short names (`py`, `js`, `k8s`, ...) work as in
